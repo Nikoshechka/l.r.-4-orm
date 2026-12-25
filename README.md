@@ -1,9 +1,16 @@
-# Лабораторная работа 4. ORM, репозиторий и миграции
+# Лабораторные работы 4–5. ORM и REST API
 
 Предметная область взята из курсовой: раздел генерации протоколов собраний в AlwaCRM.
 В проекте описаны карточка собрания, аудиозапись, расшифровка, протокол и поручения.
 
-Стек: Python, SQLAlchemy, Alembic, SQLite.
+Стек: Python, FastAPI, SQLAlchemy, Alembic, SQLite.
+
+Слои:
+- `app/controllers` — HTTP-ручки
+- `app/schemas` — входные и выходные схемы Pydantic
+- `app/services` — бизнес-логика и commit
+- `app/repositories` — запросы к базе
+- `app/models` — ORM-модели
 
 ## Установка
 
@@ -21,59 +28,32 @@ alembic revision --autogenerate -m "описание"
 alembic downgrade -1
 ```
 
+## Запуск API
+
+```bash
+uvicorn app.main:app --reload --port 8000
+```
+
+Документация: http://127.0.0.1:8000/docs
+
+Основные запросы:
+- `GET /meetings/`
+- `POST /meetings/`
+- `GET /meetings/{id}`
+- `PUT /meetings/{id}`
+- `PATCH /meetings/{id}`
+- `DELETE /meetings/{id}`
+- `POST /meetings/{id}/protocol`
+- `POST /meetings/{id}/protocol/approve`
+- `POST /meetings/{id}/protocol/reject`
+- `POST /meetings/{id}/assignments`
+
 ## Проверка репозитория
 
 ```bash
 python -m examples.check_meetings
 ```
 
-Скрипт создаёт собрание, читает его вместе с протоколом и поручениями, обновляет статус и удаляет запись.
-
 ## Схема данных
 
 Карточка собрания — центральная сущность. К ней привязаны файл диктофона, распознанный текст, черновик протокола и список поручений.
-
-```mermaid
-erDiagram
-    MEETING ||--o| AUDIO_FILE : has
-    MEETING ||--o| TRANSCRIPT : has
-    MEETING ||--o| PROTOCOL : has
-    MEETING ||--o{ ASSIGNMENT : contains
-    PROTOCOL ||--o{ ASSIGNMENT : fixes
-
-    MEETING {
-        int id
-        string topic
-        datetime starts_at
-        string agenda
-        string participants
-        string status
-    }
-    AUDIO_FILE {
-        int id
-        int meeting_id
-        string path
-        int duration_sec
-    }
-    TRANSCRIPT {
-        int id
-        int meeting_id
-        string text
-    }
-    PROTOCOL {
-        int id
-        int meeting_id
-        string draft_text
-        datetime approved_at
-        string pdf_path
-        string status
-    }
-    ASSIGNMENT {
-        int id
-        int meeting_id
-        int protocol_id
-        string text
-        string responsible
-        date due_date
-    }
-```
