@@ -17,6 +17,19 @@ class MeetingRepository:
     def get_by_id(self, meeting_id: int) -> Meeting | None:
         return self.session.get(Meeting, meeting_id)
 
+    def get_by_id_with_details(self, meeting_id: int) -> Meeting | None:
+        stmt = (
+            select(Meeting)
+            .where(Meeting.id == meeting_id)
+            .options(
+                selectinload(Meeting.audio_file),
+                selectinload(Meeting.transcript),
+                selectinload(Meeting.protocol),
+                selectinload(Meeting.assignments),
+            )
+        )
+        return self.session.scalars(stmt).one_or_none()
+
     def get_by_topic(self, topic: str) -> Meeting | None:
         stmt = select(Meeting).where(Meeting.topic == topic)
         return self.session.scalars(stmt).one_or_none()
